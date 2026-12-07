@@ -1,6 +1,7 @@
 """페이지별 og 이미지(1200x630 JPEG) → public/og/<key>.jpg  (home, area, cases, blog, area-<시구>, <키워드 슬러그>, blog-<글 슬러그>)
    python -I scripts/make_og.py           # 없는 것만 생성
    python -I scripts/make_og.py --force   # 전부 다시
+   WEBBLOG=1 python -I scripts/make_og.py # 서브도메인 블로그: blog-home·blog·blog-<content/webblog 글> 만 (deploy_blog.sh)
 배경 = 우리배관설비 블로그 시공 사진(public/img/w*.jpg) 어둡게, 글자 = 굵은 한글 키워드.
 네이버는 og 이미지를 가운데 정사각형으로 잘라 보여 주므로 글자는 가운데 630px 안쪽에 둔다.
 """
@@ -67,10 +68,10 @@ def render(bases, key, title, sub):
     im.save(OUT / f'{key}.jpg', 'JPEG', quality=80, optimize=True, progressive=True)
 
 
-def blog_posts():  # content/blog/*.md ('_' 시작 = 비공개, 공개일이 빌드일보다 미래면 제외 — lib/blog.ts 와 같은 규칙) → [(slug, title)]
+def blog_posts():  # content/blog/*.md (WEBBLOG=1 이면 content/webblog) ('_' 시작 = 비공개, 공개일이 빌드일보다 미래면 제외 — lib/blog.ts 와 같은 규칙) → [(slug, title)]
     today = os.environ.get('BUILD_DATE') or (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).strftime('%Y-%m-%d')
     out = []
-    for f in sorted((ROOT / 'content' / 'blog').glob('[!_]*.md')):
+    for f in sorted((ROOT / 'content' / ('webblog' if os.environ.get('WEBBLOG') else 'blog')).glob('[!_]*.md')):
         head = f.read_text(encoding='utf-8').split('\n---', 1)[0]  # 첫 '---' ~ 닫는 '---' 앞
         meta = dict(re.findall(r'^(\w+):\s*(.*?)\s*$', head, re.M))
         date = meta.get('date') or meta.get('publishedAt') or ''
@@ -88,6 +89,8 @@ def main():
             ('area', '지역별 배관 막힘 안내', '천안 · 아산 · 청주 · 평택 · 세종 · 공주 · 예산'),
             ('cases', '블로그 시공 사례', '배관내시경 · 고압세척 · 변기 탈거'),
             ('blog', '배관 막힘 궁금증 블로그', '막힘 원인 · 예방 · 업체 부르기 전 확인')] +            [(f'area-{c}', f'{c} 하수구·변기·싱크대 막힘', '동네별 비용 · 업체 · 24시 · 긴급') for c in cities] +            [(p['slug'], p['kw'], '배관내시경으로 원인 확인 · 재확인') for p in pages] +            [(f'blog-{s}', t, '배관 막힘 궁금증 블로그') for s, t in blog_posts()]
+    if os.environ.get('WEBBLOG'):
+        jobs = [('blog-home', f'{BRAND} 블로그', '천안·아산·청주·세종·평택 하수구막힘·누수탐지'), jobs[3]] +                [(f'blog-{s}', t, '하수구막힘 · 누수탐지 · 변기막힘') for s, t in blog_posts()]
     jobs = [j for j in jobs if force or not (OUT / f'{j[0]}.jpg').exists()]
     bases = [base(p) for p in sorted((ROOT / 'public' / 'img').glob('w*.jpg'))] if jobs else []
     for i, (key, title, sub) in enumerate(jobs, 1):

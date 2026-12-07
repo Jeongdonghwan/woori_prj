@@ -2,20 +2,65 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CASES, CITIES, OPEN_PAGES, openCities, cityPages, cityPath, pagePath, pageEncodedPath, inSitemap } from '../lib/data';
 import { TOOLS } from '../lib/compose';
-import { getPosts, postPath } from '../lib/blog';
+import { getPosts, postPath, postEncodedPath, firstImage } from '../lib/blog';
 import { BRAND, CONTACT, BLOG, shareMeta, tel } from '../lib/site';
 import { faqJsonLd, itemListJsonLd } from '../lib/jsonld';
-import { Actions, CaseImg, HeroCta, IconArrow, IconDoc, IconFaucet, IconPhone, JsonLd, PhotoTop, SectionHead } from '../components/Common';
+import { Actions, CaseImg, HeroCta, IconArrow, IconDoc, IconFaucet, IconPhone, JsonLd, PhotoTop, SectionHead, pickPhoto } from '../components/Common';
 
 
 const HOME_TITLE = `${BRAND} | 전국 하수구·변기·싱크대 막힘 고압세척`;
 const HOME_DESC = '전국 하수구·변기·싱크대 막힘, 공용배관 고압세척, 누수탐지. 내시경으로 원인을 보고 작업합니다. 24시간 상담, 당일·야간 출동.';
-export const metadata: Metadata = {
+// WEBBLOG=1(서브도메인 블로그 blog.우리배관설비.com) 빌드: 블로그 홈 문구(seo-meta, 사용자 확정 2026-12-08). 본 사이트 메타는 그대로
+const BLOG_TITLE = '천안·아산·청주·세종·평택 하수구막힘·누수탐지·변기막힘 | 우리배관설비';
+const BLOG_DESC = '천안·아산·청주·세종·평택·공주·예산·오창·배방 하수구막힘·누수탐지·변기막힘·싱크대막힘·배관내시경·고압세척·변기뚫는곳. 우리배관설비';
+export const metadata: Metadata = process.env.WEBBLOG ? {
+  title: { absolute: BLOG_TITLE },
+  description: BLOG_DESC,
+  alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
+  ...shareMeta('blog-home', BLOG_TITLE, { title: BLOG_TITLE, description: BLOG_DESC, url: '/' }),
+} : {
   title: HOME_TITLE,
   description: HOME_DESC,
   alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
   ...shareMeta('home', `${BRAND} 전국 배관 막힘`, { title: HOME_TITLE, description: HOME_DESC, url: '/' }),
 };
+
+const thumb = (p: ReturnType<typeof getPosts>[number]) => firstImage(p) || `/img/${pickPhoto(p.slug)}.webp`;
+
+// 블로그 홈: 메인 첫 화면(히어로) + 바로 아래 최신 글 20편. webblog_out.py 가 data-webblog-home 이 있는 index.html 만 남긴다
+function BlogHome() {
+  const posts = getPosts();
+  return (
+    <main data-webblog-home>
+      <JsonLd data={itemListJsonLd(posts.slice(0, 30).map((p) => ({ name: p.title, path: postEncodedPath(p), image: thumb(p) })))} />
+      <PhotoTop photo="w03" className="hero hero-home">
+        <div className="hero-text">
+          <h1><span><i>{BRAND} 블로그,</i></span><span><i>막힌 원인부터 보는 글</i></span></h1>
+          <p className="hero-lead">천안·아산을 중심으로 하수구·변기·싱크대 막힘, 누수, 고압세척 현장에서 자주 받는 질문을 지역별로 답합니다.</p>
+          <HeroCta />
+        </div>
+      </PhotoTop>
+      <div className="wrap content">
+        <section className="sec">
+          <SectionHead title="최신 블로그" sub={`${posts.length}편 · 새 글이 위에 옵니다.`} />
+          <ol className="post-list post-list-ph">
+            {posts.slice(0, 20).map((p) => (
+              <li key={p.slug} data-reveal>
+                <Link href={postPath(p)}>
+                  <img src={thumb(p)} alt={p.keyword || p.title} loading="lazy" />
+                  <span className="meta">{p.publishedAt.replace(/-/g, '.')}</span>
+                  <h3>{p.title}</h3>
+                  <p>{p.description}</p>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <p className="center" data-reveal><Link href="/blog/" className="more">전체 글 보기 <IconArrow /></Link></p>
+        </section>
+      </div>
+    </main>
+  );
+}
 
 // 블로그 시공 글에 나온 작업 종류 그대로 (글 제목·본문 기준), ph = 그 작업 사진(data/cases.json)
 const WORKS = [
@@ -46,6 +91,7 @@ const PRINCIPLES = [
 ];
 
 export default function Home() {
+  if (process.env.WEBBLOG) return <BlogHome />;
   const cities = openCities();
   const posts = getPosts().slice(0, 5);
   const hubs = OPEN_PAGES.filter((p) => inSitemap(p) && p.unit === '시·군' && !p.mod).slice(0, 30);

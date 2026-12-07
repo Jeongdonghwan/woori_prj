@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getPosts, postPath, postEncodedPath } from '../../lib/blog';
+import { getPosts, postPath, postEncodedPath, firstImage } from '../../lib/blog';
 import { OPEN_PAGES, inSitemap, pagePath, pageEncodedPath } from '../../lib/data';
 import { breadcrumbJsonLd, itemListJsonLd } from '../../lib/jsonld';
 import { Actions, IconArrow, JsonLd, PhotoTop, pickPhoto } from '../../components/Common';
 import { BRAND, BLOG, shareMeta } from '../../lib/site';
 
-const TITLE = `배관 막힘 궁금증 블로그 | ${BRAND}`;
-const DESC = `하수구가 반복해서 막히는 이유, 변기에 물티슈를 버리면 안 되는 이유, 싱크대 기름때 관리, 고압세척이 필요한 경우처럼 ${BRAND}가 상담 때 자주 받는 질문을 글로 정리합니다.`;
+const TITLE = process.env.WEBBLOG ? '공주·예산·오창·배방·두정 하수구막힘·싱크대막힘·변기 | 우리배관설비' : `배관 막힘 궁금증 블로그 | ${BRAND}`;
+const DESC = process.env.WEBBLOG ? '공주·예산·오창·배방·두정·천안·아산·청주·세종·평택 하수구막힘·싱크대막힘·변기막힘·누수탐지·고압세척 전체 글. 천안 출발, 우리배관설비' : `하수구가 반복해서 막히는 이유, 변기에 물티슈를 버리면 안 되는 이유, 싱크대 기름때 관리, 고압세척이 필요한 경우처럼 ${BRAND}가 상담 때 자주 받는 질문을 글로 정리합니다.`;
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
@@ -26,7 +26,7 @@ export default function BlogIndex() {
       <JsonLd data={[
         breadcrumbJsonLd([{ name: '홈', path: '/' }, { name: '블로그', path: '/blog/' }]),
         itemListJsonLd(posts.length
-          ? posts.map((p) => ({ name: p.title, path: postEncodedPath(p) }))
+          ? posts.map((p) => ({ name: p.title, path: postEncodedPath(p), ...(process.env.WEBBLOG ? { image: firstImage(p) || `/img/${pickPhoto(p.slug)}.webp` } : {}) })) // WEBBLOG: 캐러셀 썸네일
           : hubs.map((p) => ({ name: p.kw, path: pageEncodedPath(p) }))),
       ]} />
       <PhotoTop photo={pickPhoto('blog')} className="page-hero">

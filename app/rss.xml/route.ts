@@ -14,7 +14,7 @@ export function GET() {
     const link = `${SITE_URL}${postEncodedPath(p)}`;
     return `<item><title>${esc(p.title)}</title><link>${link}</link><description>${esc(p.description)}</description><pubDate>${new Date(p.publishedAt).toUTCString()}</pubDate><guid isPermaLink="true">${link}</guid></item>`;
   });
-  const items = OPEN_PAGES.filter(inSitemap).map((p) => {
+  const items = (process.env.WEBBLOG ? [] : OPEN_PAGES.filter(inSitemap)).map((p) => { // WEBBLOG: 글만(키워드 5,500쪽 조합 생략)
     const c = compose(p);
     const link = `${SITE_URL}${pageEncodedPath(p)}`;
     return `<item><title>${esc(c.title)}</title><link>${link}</link><description>${esc(c.description)}</description><guid isPermaLink="true">${link}</guid></item>`;

@@ -4,15 +4,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// 블록은 본문 순서 그대로: 문자열 = 문단, { ol, items } = 목록('- ' 또는 '1. ')
-export type Block = string | { ol: boolean; items: string[] };
+// 블록은 본문 순서 그대로: 문자열 = 문단, { ol, items } = 목록('- ' 또는 '1. '),
+// { img, alt } = 사진 한 줄 `![alt](/img/w23.webp)`, { table } = 마크다운 표(`| a | b |`, 첫 줄 = 머리, `|---|` 줄은 건너뜀)
+export type Block = string | { ol: boolean; items: string[] } | { img: string; alt: string } | { table: string[][] };
 export interface Section { h: string; blocks: Block[] }
 export interface Post {
   slug: string; title: string; description: string; keyword: string; pattern?: string;
   publishedAt: string; sections: Section[];
 }
 
-const DIR = path.join(process.cwd(), 'content', 'blog');
+// WEBBLOG=1: 서브도메인 블로그(blog.<도메인>, scripts/deploy_blog.sh) 글 폴더. 형식은 같다 — content/webblog/_example.md
+const DIR = path.join(process.cwd(), 'content', process.env.WEBBLOG ? 'webblog' : 'blog');
 
 function parse(raw: string) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
@@ -33,11 +35,20 @@ function toSections(body: string): Section[] {
     const h = line.match(/^##\s+(.*)$/);
     if (h) { if (cur) out.push(cur); cur = { h: h[1].trim(), blocks: [] }; continue; }
     if (!cur) continue;
+    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
+    if (img) { cur.blocks.push({ img: img[2], alt: img[1] }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue; // |---|---|
+      const row = line.trim().slice(1, -1).split('|').map((c) => c.trim());
+      const last = cur.blocks[cur.blocks.length - 1];
+      if (typeof last === 'object' && 'table' in last) last.table.push(row); else cur.blocks.push({ table: [row] });
+      continue;
+    }
     const li = line.match(/^(?:([-*])|\d+\.)\s+(.*)$/);
     if (li) {
       const ol = !li[1];
       const last = cur.blocks[cur.blocks.length - 1];
-      if (typeof last === 'object' && last.ol === ol) last.items.push(li[2].trim());
+      if (typeof last === 'object' && 'ol' in last && last.ol === ol) last.items.push(li[2].trim());
       else cur.blocks.push({ ol, items: [li[2].trim()] });
     } else if (line.trim()) cur.blocks.push(line.trim());
   }
@@ -73,3 +84,8 @@ export function getPost(slug: string) {
 export const postPath = (p: Post) => `/blog/${p.slug}/`;
 export const postEncodedPath = (p: Post) => `/blog/${encodeURIComponent(p.slug)}/`;
 export const ogKey = (p: Post) => `blog-${p.slug}`; // public/og/blog-<slug>.jpg (scripts/make_og.py)
+// 글의 대표 사진 = 본문 첫 사진(없으면 undefined) — 목록 썸네일·ItemList image
+export const firstImage = (p: Post) => {
+  for (const s of p.sections) for (const b of s.blocks) if (typeof b === 'object' && 'img' in b) return b.img;
+  return undefined;
+};

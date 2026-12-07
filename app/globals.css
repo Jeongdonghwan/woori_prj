@@ -495,3 +495,12 @@ p.center { margin: 32px 0 0; }
 .ray-faq .faq { margin: 0; }
 .ray-rel { margin: 88px 0 80px; }
 @media (max-width: 760px) { .ray { padding: 48px 16px 8px; } .ray-faq, .ray-rel { margin-top: 64px; } .ray-shots { grid-template-columns: 1fr; } }
+
+/* 블로그 글 본문 사진·표, 블로그 홈 목록 썸네일 (서브도메인 블로그 WEBBLOG=1 에서 쓰임) */
+.post-ph { margin: 22px 0; }
+.post-ph img { display: block; width: 100%; height: auto; border-radius: var(--r); }
+.post-table { overflow-x: auto; margin: 18px 0; }
+.post-table table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.post-table th, .post-table td { border-top: 1px solid #d6deea; padding: 10px 12px; text-align: left; vertical-align: top; }
+.post-table th { background: var(--mist); color: var(--navy); }
+.post-list-ph img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: calc(var(--r) - 6px); margin-bottom: 14px; }

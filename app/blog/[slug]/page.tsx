@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPosts, getPost, postPath, postEncodedPath, ogKey } from '../../../lib/blog';
 import { breadcrumbJsonLd } from '../../../lib/jsonld';
-import { Actions, IconArrow, JsonLd, PhotoTop, pickPhoto } from '../../../components/Common';
+import { Actions, HeroCta, IconArrow, JsonLd, PhotoTop, pickPhoto } from '../../../components/Common';
+import { CASES } from '../../../lib/data';
 import { BRAND, SITE_URL, shareMeta } from '../../../lib/site';
 
 export const dynamicParams = false;
@@ -19,16 +20,19 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   if (!p) return {};
   const url = postEncodedPath(p);
   const share = shareMeta(ogKey(p), `${p.title} - ${BRAND}`, { title: p.title, description: p.description, url });
+  const full = `${p.title} | ${BRAND}`;
   return {
-    title: `${p.title} | ${BRAND}`,
+    // WEBBLOG(서브도메인 블로그): title 전체 40자 이하 — 넘으면 상호를 붙이지 않는다(seo-meta)
+    title: process.env.WEBBLOG && full.length > 40 ? p.title : full,
     description: p.description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...(process.env.WEBBLOG ? { types: { 'application/rss+xml': '/rss.xml' } } : {}) },
     ...share,
     openGraph: { ...share.openGraph, type: 'article', publishedTime: p.publishedAt },
   };
 }
 
 const fmt = (d: string) => d.replace(/-/g, '.');
+const size = (src: string) => CASES.find((k) => src === `/img/${k.id}.webp`);
 
 // 본문 인라인: [글자](/경로) 만 링크로. 내부 경로만 Link, 나머지는 글자만
 const Inline = ({ text }: { text: string }) => (
@@ -63,7 +67,8 @@ export default function BlogPost({ params }: { params: { slug: string } }) {
       <PhotoTop photo={pickPhoto(p.slug)} className="page-hero">
         <nav className="crumbs" aria-label="경로"><Link href="/">홈</Link><span>/</span><Link href="/blog/">블로그</Link></nav>
         <h1 className="page-title">{p.title}</h1>
-        <p className="page-lead">{fmt(p.publishedAt)} · {BRAND}</p>
+        <p className="page-lead">{process.env.WEBBLOG ? <time dateTime={p.publishedAt}>{fmt(p.publishedAt)}</time> : fmt(p.publishedAt)} · {BRAND}</p>
+        {process.env.WEBBLOG && <HeroCta />}
       </PhotoTop>
       <div className="wrap content">
         <article className="prose post">
@@ -72,6 +77,13 @@ export default function BlogPost({ params }: { params: { slug: string } }) {
               <h2>{s.h}</h2>
               {s.blocks.map((b, j) => {
                 if (typeof b === 'string') return <p key={j} className={i === 0 && j === 0 ? 'first' : ''}><Inline text={b} /></p>;
+                if ('img' in b) { const k = size(b.img); return <figure key={j} className="post-ph"><img src={b.img} alt={b.alt} width={k?.w} height={k?.h} loading="lazy" /></figure>; }
+                if ('table' in b) return (
+                  <div key={j} className="post-table"><table>
+                    <thead><tr>{b.table[0].map((c, k) => <th key={k}><Inline text={c} /></th>)}</tr></thead>
+                    <tbody>{b.table.slice(1).map((r, k) => <tr key={k}>{r.map((c, n) => <td key={n}><Inline text={c} /></td>)}</tr>)}</tbody>
+                  </table></div>
+                );
                 const Tag = b.ol ? 'ol' : 'ul';
                 return <Tag key={j}>{b.items.map((t, k) => <li key={k}><Inline text={t} /></li>)}</Tag>;
               })}
