@@ -6,6 +6,7 @@ import { getPosts, postPath, postEncodedPath, firstImage } from '../lib/blog';
 import { BRAND, CONTACT, BLOG, shareMeta, tel } from '../lib/site';
 import { faqJsonLd, itemListJsonLd } from '../lib/jsonld';
 import { Actions, CaseImg, HeroCta, IconArrow, IconDoc, IconFaucet, IconPhone, JsonLd, PhotoTop, SectionHead, pickPhoto } from '../components/Common';
+import HomeMoreLinks from '../components/HomeMoreLinks';
 
 
 const HOME_TITLE = `${BRAND} | 전국 하수구·변기·싱크대 막힘 고압세척`;
@@ -226,6 +227,8 @@ export default function Home() {
           <p className="center" data-reveal><Link href="/blog/" className="more">블로그 글 전체 보기 <IconArrow /></Link></p>
         </section>
       </div>
+
+      <HomeMoreLinks />
 
       <section className="closing">
         <div className="wrap" data-reveal>
